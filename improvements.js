@@ -1,5 +1,5 @@
 'use strict';
-const NW_RELEASE='2026.12.15-safety.1';
+const NW_RELEASE='2026.12.15-wellness.2';
 function downloadBackup(value,name){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([typeof value==='string'?value:JSON.stringify(value,null,2)],{type:'application/json'}));
  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
