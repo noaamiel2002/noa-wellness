@@ -1,0 +1,13 @@
+'use strict';
+(function(root){
+const base=NWSafety.validate,record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x),finite=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1e12;
+function validate(x,count=250){base(x,count);for(const [k,d]of Object.entries(x))if(NWSafety.validDate(k)){for(const f of d.foods||[]){if(f.grams!==undefined&&(!finite(f.grams)||f.grams<=0||f.grams>100000))throw Error('Invalid grams');if(f.nutrients!==undefined){if(!record(f.nutrients))throw Error('Invalid nutrients');for(const v of Object.values(f.nutrients))if(!finite(v))throw Error('Invalid nutrient');}}}
+if(x.nutrientProfiles!==undefined){if(!record(x.nutrientProfiles))throw Error('Invalid profiles');for(const p of Object.values(x.nutrientProfiles)){if(!record(p)||typeof p.description!=='string'||typeof p.source!=='string'||!record(p.values))throw Error('Invalid profile');for(const v of Object.values(p.values))if(!finite(v))throw Error('Invalid value');}}
+if(x.weekPlans!==undefined){if(!record(x.weekPlans))throw Error('Invalid plans');for(const [d,p]of Object.entries(x.weekPlans))if(!NWSafety.validDate(d)||!Array.isArray(p)||p.length!==7||p.some(r=>!Array.isArray(r)||r.length!==3||r.some(i=>!Number.isInteger(i)||i<0||i>=21)))throw Error('Invalid plan');}
+return x;}
+function merge(a,b,count=250){validate(a,count);validate(b,count);const out=JSON.parse(JSON.stringify(a)),unique=a=>Array.from(new Map(a.map(v=>[JSON.stringify(v),v])).values());for(const [k,v]of Object.entries(b)){if(!(k in out))out[k]=v;else if(Array.isArray(v)&&Array.isArray(out[k]))out[k]=unique([...out[k],...v]);else if(record(v)&&record(out[k]))for(const [field,value]of Object.entries(v)){if(!(field in out[k])||out[k][field]==='')out[k][field]=value;else if(k!=='weekPlans'&&Array.isArray(value)&&Array.isArray(out[k][field]))out[k][field]=unique([...out[k][field],...value]);}}return validate(out,count);}
+function scale(v,g){if(!finite(g)||g<=0||g>100000)throw Error('Invalid grams');const out={};for(const [k,x]of Object.entries(v))if(finite(x))out[k]=x*g/100;return out;}
+function totals(entries){const values={},coverage={};for(const f of entries||[])for(const [k,v]of Object.entries(f.nutrients||{}))if(finite(v)){values[k]=(values[k]||0)+v;coverage[k]=(coverage[k]||0)+1;}return {values,coverage,count:(entries||[]).length};}
+function range(end,n){if(!NWSafety.validDate(end)||![1,7,30].includes(n))throw Error('Invalid range');const d=new Date(end+'T12:00:00Z');return Array.from({length:n},(_,i)=>{const x=new Date(d);x.setUTCDate(x.getUTCDate()+i-n+1);return x.toISOString().slice(0,10);});}
+NWSafety.validate=validate;NWSafety.merge=merge;root.NWCore={validate,merge,scale,totals,range,validDate:NWSafety.validDate};
+})(globalThis);
