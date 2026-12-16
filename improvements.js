@@ -1,5 +1,5 @@
 'use strict';
-const NW_RELEASE='2026.12.15-wellness.2';
+const NW_RELEASE='2026.12.16-wellness.4';
 function downloadBackup(value,name){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([typeof value==='string'?value:JSON.stringify(value,null,2)],{type:'application/json'}));
  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -20,9 +20,9 @@ restore=async function(el){
   if(!confirm(T('הקובץ עבר בדיקת מבנה: ','File structure validated: ')+count+T(' ימי רישום. ',' journal days. ')+T(mode==='merge'?'למזג? ערכים קיימים יישמרו בהתנגשות.':'להחליף את כל הנתונים? שמרי גיבוי של המצב הנוכחי לפני האישור.',mode==='merge'?'Merge? Current values will be retained on conflicts.':'Replace all data? Save a current backup before confirming.')))return;
   const candidate=mode==='merge'?NWSafety.merge(db,x,foods.length):x;
   // Persist first: a failed restore must not change the in-memory journal.
-  const raw=JSON.stringify(candidate);localStorage.setItem('nw-data',raw);durableRaw=raw;db=candidate;loadError=false;
+  persistJournal(candidate);db=candidate;loadError=false;
   render();alert(T('השחזור נשמר בהצלחה','Restore saved successfully'));
- }catch{alert(T('השחזור לא בוצע. הקובץ אינו תקין, אינו נתמך או שאין די מקום.','Restore was not completed. The file is invalid, unsupported or storage is full.'));}
+ }catch(e){if(e.code==='JOURNAL_CONFLICT')return;alert(T('השחזור לא בוצע. הקובץ אינו תקין, אינו נתמך או שאין די מקום.','Restore was not completed. The file is invalid, unsupported or storage is full.'));}
  finally{el.value='';}
 };
 function privacyPanel(){
@@ -53,8 +53,8 @@ async function importHealth(el){
   if(!confirm(T('להחיל את הערכים הבאים בתאריך ','Apply these values on ')+x.date+'?\\n'+JSON.stringify(values)))return;
   const candidate=JSON.parse(JSON.stringify(db));candidate[x.date]??={};Object.assign(candidate[x.date],values);NWSafety.validate(candidate,foods.length);
   if(loadError)throw Error();
-  const raw=JSON.stringify(candidate);localStorage.setItem('nw-data',raw);db=candidate;durableRaw=raw;date=x.date;render();
- }catch{alert(T('הייבוא לא בוצע. בדקי את הקובץ ואת המקום הפנוי.','Import was not completed. Check the file and available storage.'));}
+  persistJournal(candidate);db=candidate;date=x.date;render();
+ }catch(e){if(e.code==='JOURNAL_CONFLICT')return;alert(T('הייבוא לא בוצע. בדקי את הקובץ ואת המקום הפנוי.','Import was not completed. Check the file and available storage.'));}
  finally{el.value='';}
 }
 const previousRender=render;
