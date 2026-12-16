@@ -13,3 +13,8 @@
 .nw-habit input{width:auto;margin:0;accent-color:#48674d}
 .nw-feature details{margin-top:12px}
 @media(max-width:430px){nav button{min-width:0;flex:1;padding-inline:2px;font-size:10px}}
+
+.glute-row{min-width:0;border:1px solid #dce4d9;border-radius:16px;margin:16px 0;padding:12px}
+.glute-row legend{font-weight:700;padding:0 8px}
+.glute-row p{margin:4px 0 8px}
+.glute-row .nw-grid{margin-top:12px}

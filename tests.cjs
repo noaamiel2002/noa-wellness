@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs');
-const sources=Object.fromEntries(['safety','core','catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','navigation','sw'].map(k=>[k,fs.readFileSync(k+'.js','utf8')]));
+const sources=Object.fromEntries(['safety','core','catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','glute-training','navigation','sw'].map(k=>[k,fs.readFileSync(k+'.js','utf8')]));
 async function applicationTests(sources){
 
 function makeApp(raw){
@@ -9,7 +9,7 @@ function makeApp(raw){
  const document={documentElement:{},getElementById:node,createElement:()=>node('created-'+nodes.size),body:{appendChild(){}}};
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>{if(state.quota)throw Error('QuotaExceededError');storage.set(k,v);}};
  const TestBlob=class{constructor(parts){this.size=parts.reduce((n,x)=>n+String(x).length,0);}};
- const scripts=sources.safety.replace('(globalThis)','(window)')+'\nconst NWSafety=window.NWSafety;\n'+sources.core.replace('(globalThis)','(window)')+'\nconst NWCore=window.NWCore;\n'+['catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','navigation'].map(k=>sources[k]).join('\n');
+ const scripts=sources.safety.replace('(globalThis)','(window)')+'\nconst NWSafety=window.NWSafety;\n'+sources.core.replace('(globalThis)','(window)')+'\nconst NWCore=window.NWCore;\n'+['catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','glute-training','navigation'].map(k=>sources[k]).join('\n');
  const factory=new Function('window','document','localStorage','navigator','alert','confirm','Blob','URL','setTimeout',scripts+'\nreturn {inspect:s=>eval(s),core:NWSafety};');
  const app=factory({},document,localStorage,{},s=>state.alerts.push(s),s=>{state.confirms.push(s);return true;},TestBlob,{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},()=>{});
  return {...app,node,state,storage};
@@ -84,6 +84,9 @@ test('Apple Health combines overlapping asleep intervals and skips overlapping s
  const DOMParser=class{parseFromString(){return {documentElement:{localName:'HealthData',querySelector:()=>null,getElementsByTagName:()=>records.map(([type,value,start,end,sourceName])=>({getAttribute:key=>({type,value,startDate:'2026-12-17 '+start+' +0200',endDate:'2026-12-17 '+end+' +0200',sourceName,unit:'count'})[key]}))}}}};
  return eval('('+summarizeAppleHealth.toString()+')')('<HealthData/>',['2026-12-17']);
  })()`);eq(summary[0].totals,{'2026-12-17':90});eq(summary[1].totals,{});eq(summary[1].skipped,['2026-12-17']);});
+test('Eight-week training plans refer to supported home exercises',()=>{const a=makeApp();a.inspect('go(5)');ok(a.node('app').innerHTML.includes('go(6)'));a.inspect('go(6)');ok(a.node('app').innerHTML.includes('אימוני ישבן בבית'));ok(a.inspect('Object.values(gluteSessions).every(s=>s.rows.every(([id,sets,reps,alt])=>gluteExercises[id]&&(!alt||gluteExercises[alt])&&gluteSets(sets,1)<=gluteSets(sets,8)))'));});
+test('Training logs retain substitutions and reject invalid loads',()=>{const a=makeApp(JSON.stringify(legacy));const values={sets0:{value:'2'},reps0:{value:'12'},kg0:{value:'5'},exercise0:{value:'bridge'}};for(let i=1;i<3;i++)for(const k of ['sets','reps','kg'])values[k+i]={value:''};a.inspect('go(6);saveGluteSession')({preventDefault(){},currentTarget:{elements:values}});eq(a.inspect('day().gluteWorkouts.a.work[0]'),{id:'bridge',sets:2,reps:12,kg:5});const before=a.storage.get('nw-data');values.kg0.value='-1';a.inspect('saveGluteSession')({preventDefault(){},currentTarget:{elements:values}});eq(a.storage.get('nw-data'),before);});
+test('Protein calculator uses current input and rejects invalid weight',()=>{const a=makeApp();eq(a.inspect('gluteProtein(50)'),80);eq(a.inspect('gluteProtein(0)'),null);});
 const asyncTests=async()=>{
  async function restoreFile(a,obj){a.node('restoreMode').value='merge';a.node('upload').files=[{size:100,text:async()=>JSON.stringify(obj)}];await a.inspect("restore($('upload'))");}
  const a=makeApp(JSON.stringify(legacy));await restoreFile(a,{'2026-12-15':{steps:100}});eq(JSON.parse(a.storage.get('nw-data'))['2026-12-14'].water,'750');eq(a.inspect("db['2026-12-15'].steps"),100);results.push('Restore legacy backup merges');
