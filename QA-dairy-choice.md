@@ -1,0 +1,7 @@
+# Per-entry dairy product choice
+
+Milk, fresh cheese and yogurt now open a per-entry brand, fat-percentage and exact product-name chooser. Every new choice starts at 3% with no brand assumed. The user can type any brand, choose a common fat percentage or enter another value, and reuse multiple locally saved product-label profiles. Editing an entry restores its chosen product. Existing entries and recipes retain their previous calculation behavior and snapshots.
+
+Brand and fat percentage alone do not generate nutrient values. A newly chosen product without an exact saved label profile is logged with its selection and weight but without calculated nutrients. Users can enter values per 100 g from their label, leaving unlisted nutrients blank; source and product name are required to save that profile. User-entered label values are not independently verified by the app. Saved profiles are included in existing backups and protected by the same validation/save path.
+
+Validation: 57 application/cache checks and 3 existing photo/filter regression checks passed. Six new checks cover 3% defaults, no generic-value substitution, distinct profile scaling and immutable earlier entries, saved choices/editing, malformed-backup rejection, and profile backup/merge. Syntax compiled. The complete 250-food and 22-topic simulated render suite also passed. These are runtime simulations; real-browser selection and physical iPhone behavior require separate verification.

@@ -1,8 +1,9 @@
-const CACHE='noa-wellness-2026-12-16-v4',PHOTO_CACHE='nw-public-food-images-v1';
-const ASSETS=['./','./index.html','./safety.js','./core.js','./catalog.js','./nutrition-0.js','./nutrition-1.js','./nutrition-2.js','./meals.js','./app.js','./improvements.js','./upgrade.js','./health.js','./photos.js','./navigation.js','./style-v2.css','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+const CACHE='noa-wellness-2026-12-16-v5',PHOTO_CACHE='nw-public-food-images-v1';
+const ASSETS=['./','./index.html','./safety.js','./core.js','./catalog.js','./nutrition-0.js','./nutrition-1.js','./nutrition-2.js','./meals.js','./app.js','./improvements.js','./upgrade.js','./health.js','./photos.js','./dairy.js','./navigation.js','./style-v2.css','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(async c=>{try{await c.addAll(ASSETS.map(p=>new Request(p,{cache:'reload'})));}catch(err){await caches.delete(CACHE);throw err;}})));
 self.addEventListener('message',e=>{if(e.data?.type==='ACTIVATE_UPDATE')self.skipWaiting();});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();const keys=await caches.keys();await Promise.all(keys.filter(k=>k!==CACHE&&(k.startsWith('noa-wellness-')||/^noa-v\d+$/.test(k))).map(k=>caches.delete(k)));})()));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);
 if(u.protocol==='https:'&&['upload.wikimedia.org','thumb.wikimedia.org'].includes(u.hostname)){e.respondWith((async()=>{let c;try{c=await caches.open(PHOTO_CACHE);const hit=await c.match(e.request);if(hit)return hit;}catch{}try{const r=await fetch(e.request);if(c&&(r.ok||r.type==='opaque'))try{await c.put(e.request,r.clone());const keys=await c.keys();while(keys.length>120)await c.delete(keys.shift());}catch{}return r;}catch{return Response.error();}})());return;}
 if(u.origin!==self.location.origin||!u.href.startsWith(self.registration.scope))return;e.respondWith((async()=>{const c=await caches.open(CACHE),hit=await c.match(e.request,{ignoreSearch:true});if(hit)return hit;try{return await fetch(e.request);}catch{if(e.request.mode==='navigate')return(await c.match('./index.html'))||Response.error();return Response.error();}})());});
+
