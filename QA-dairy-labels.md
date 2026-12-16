@@ -18,3 +18,5 @@ Preview shows the source and both base and selected-quantity columns before jour
 
 ## Verification
 65 full application/cache simulations and 3 photo/filter checks passed. Added checks for ready-product selection, pre-log quantity preview with no storage mutation, ml snapshot/validation, exact yogurt/cheese values, unknown-variant non-substitution, fat-change matching, old custom-profile gram compatibility, and malformed volume/profile-basis rejection. Existing catalog/topic rendering and backup/restore checks also passed. These tests are simulations, not physical iPhone tests.
+
+Live Chromium verification after successful Pages deployment: activated the update; opened Milk; entered Strauss; confirmed the explicitly named Yotvata enriched 3% product and source link appeared with the full preview table before any journal write. Changed quantity to 250 ml and observed 150 kcal and 8.5 g protein in the selected-quantity column; restored the input to 100 ml. No journal entry was saved and no console errors were reported. Physical iPhone behavior remains unverified.
