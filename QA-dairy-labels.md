@@ -1,0 +1,20 @@
+# Ready product nutrition and pre-log preview
+
+Eight specific product records were transcribed from product pages read on 2026-12-16. They are not a complete brand catalog. The record contains the exact product description, source URL, source label, lookup date, and original 100 g or 100 ml basis. Manufacturer pages were used for two Tara products; retailer product pages for the others. Retailer data are not manufacturer-verified labels; package labels take precedence. Missing vitamins/minerals/fiber stay missing; no generic USDA enrichment or fat-percentage inference is used. Sugars, saturated fat and cholesterol were added to the display fields when explicitly reported.
+
+The chooser shows ready products filtered by food/brand/fat. A single matching record fills its full visible product name automatically; changing the product name removes that match. Strauss in Milk maps to Yotvata for lookup and the selected Yotvata product is explicitly named. Danone in Yogurt maps to Strauss. Users can explicitly choose a different listed product or enter a custom label profile. Changing a recognized product's brand or fat clears its old product name and looks for the new exact match. Multiple matches require an explicit product selection.
+
+Preview shows the source and both base and selected-quantity columns before journaling. Milk uses ml only where the cited nutrition table uses ml. The Tnuva 3% retailer table explicitly says per 100 g, so that particular record stays in grams; no density conversion is assumed. Existing personally entered records without a basis retain their original gram basis. New volume entries store amount + unit ml, not a fictitious grams field. Source and basis are snapshotted when logging. Earlier journal entries are untouched.
+
+## Transcribed sources
+- Yotvata enriched 3%: https://www.shookit.com/product/חלב-מועשר-3-שומן-יטבתה/ — per 100 ml. Kcal 60; fat 3 g; carbs 4.9 g; protein 3.4 g; sodium 40 mg; calcium 200 mg; vitamin D 1 µg; sugars 4.9 g; saturated fat 1.8 g; cholesterol 9 mg.
+- Tara 3% milk: https://www.tara.co.il/מוצרים/חלב/חלב-3אחוז.html — per 100 ml. Kcal 60; fat 3; carbs 4.9; protein 3.3; sodium 50; calcium 100; sugars 4.9; saturated fat 1.8; cholesterol 9.
+- Tnuva 3% mehadrin carton: https://www.victoryonline.co.il/product/חלב-3-קרטון-מהדרין — per 100 g as explicitly titled by retailer. Kcal 60; fat 3; carbs 4.95; protein 3.3; sodium 50; calcium 100; saturated fat 1.8; cholesterol 9.
+- Tnuva 1% milk: https://www.victoryonline.co.il/product/חלב-1-קרטון-1-ליטר — per 100 ml. Kcal 43; fat 1; carbs 5.1; protein 3.35; sodium 50; calcium 100.
+- Tnuva fresh cheese 3% mehadrin 250 g: https://www.victoryonline.co.il/product/גבינה-לבנה-3-מהדרין — per 100 g. Kcal 82; fat 3; carbs 4.3; protein 9.5; sodium 200; calcium 95; saturated fat 1.8; cholesterol 9.
+- Tara fresh cheese 5% 250 g: https://www.tara.co.il/מוצרים/גבינות-לבנות/גבינה-לבנה-5-אחוז-250-גרם.html — per 100 g. Kcal 97; fat 5; carbs 4.9; protein 8.1; sodium 190; calcium 105; sugars 4.9; saturated fat 3; cholesterol 15.
+- Danone Bio natural 3% 200 g: https://www.victoryonline.co.il/product/יוגורט-דנונה-ביו-3-200-גרם — per 100 g. Kcal 70; fat 3; carbs 4.5; protein 5.2; sodium 48; calcium 158; sugars 4.5; saturated fat 2; cholesterol 11.3.
+- Tnuva Bio 3% 8 × 150 g: https://www.victoryonline.co.il/product/יוגורט-תנובה-3-מארז — per 100 g column only. Kcal 64; fat 3; carbs 4; protein 5.3; sodium 50; calcium 250; sugars 4; saturated fat 1.95; cholesterol 9. Retailer serving calcium conflicts with its per-100-g value; serving column was not used.
+
+## Verification
+65 full application/cache simulations and 3 photo/filter checks passed. Added checks for ready-product selection, pre-log quantity preview with no storage mutation, ml snapshot/validation, exact yogurt/cheese values, unknown-variant non-substitution, fat-change matching, old custom-profile gram compatibility, and malformed volume/profile-basis rejection. Existing catalog/topic rendering and backup/restore checks also passed. These tests are simulations, not physical iPhone tests.
