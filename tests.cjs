@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs');
-const sources=Object.fromEntries(['safety','core','catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','navigation','sw'].map(k=>[k,fs.readFileSync(k+'.js','utf8')]));
+const sources=Object.fromEntries(['safety','core','catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','navigation','sw'].map(k=>[k,fs.readFileSync(k+'.js','utf8')]));
 async function applicationTests(sources){
 
 function makeApp(raw){
@@ -9,7 +9,7 @@ function makeApp(raw){
  const document={documentElement:{},getElementById:node,createElement:()=>node('created-'+nodes.size),body:{appendChild(){}}};
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>{if(state.quota)throw Error('QuotaExceededError');storage.set(k,v);}};
  const TestBlob=class{constructor(parts){this.size=parts.reduce((n,x)=>n+String(x).length,0);}};
- const scripts=sources.safety.replace('(globalThis)','(window)')+'\nconst NWSafety=window.NWSafety;\n'+sources.core.replace('(globalThis)','(window)')+'\nconst NWCore=window.NWCore;\n'+['catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','navigation'].map(k=>sources[k]).join('\n');
+ const scripts=sources.safety.replace('(globalThis)','(window)')+'\nconst NWSafety=window.NWSafety;\n'+sources.core.replace('(globalThis)','(window)')+'\nconst NWCore=window.NWCore;\n'+['catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','navigation'].map(k=>sources[k]).join('\n');
  const factory=new Function('window','document','localStorage','navigator','alert','confirm','Blob','URL','setTimeout',scripts+'\nreturn {inspect:s=>eval(s),core:NWSafety};');
  const app=factory({},document,localStorage,{},s=>state.alerts.push(s),s=>{state.confirms.push(s);return true;},TestBlob,{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},()=>{});
  return {...app,node,state,storage};
@@ -71,6 +71,19 @@ test('Unlisted variants never borrow another product profile or missing vitamins
 test('Changing a known product fat percentage selects the matching alternative',()=>{const a=makeApp();a.inspect("showDairyFood(foodIndex('Milk'),{food:'Milk',brand:'תנובה',fat:3,product:''})");const product=a.inspect('dairySelection.product');dairyInputs(a,'תנובה',product,1);a.inspect('changeDairyChoice()');eq(a.inspect('dairyProfile().values.kcal'),43);eq(a.inspect('dairyProfile().basis'),'ml');});
 test('Legacy personally entered milk profile keeps its gram basis',()=>{const a=makeApp();a.inspect("db.dairyProfiles={};const s={food:'Milk',brand:'Legacy',fat:3,product:'My milk'};db.dairyProfiles[dairyId(s)]={selection:s,description:'Old',source:'Old label',values:{kcal:61},userEntered:true};showDairyFood(foodIndex('Milk'),s)");eq(a.inspect('dairyBasis()'),'g');});
 test('Invalid volume or profile basis is rejected on import',()=>{const a=makeApp();throws(()=>a.core.validate({'2026-12-16':{foods:[{i:20,amount:-1,unit:'ml',dairy:{food:'Milk',brand:'Test',product:'Test',fat:3}}]}}));throws(()=>a.core.validate({dairyProfiles:{x:{basis:'liters'}}}));});
+test('Sleep planner wraps to the prior evening and handles invalid time',()=>{const a=makeApp();eq(a.inspect("bedtime('07:00',8,15)"),'22:45');eq(a.inspect("bedtime('25:00',8,15)"),'—');a.inspect('go(3);go(5)');ok(a.node('app').innerHTML.includes('Apple Health'));});
+test('Apple Health timestamps respect recorded UTC offsets',()=>{const a=makeApp();eq(a.inspect("healthTimestamp('2026-12-17 06:30:00 +0200')"),{day:'2026-12-17',time:Date.parse('2026-12-17T04:30:00Z')});eq(a.inspect("healthTimestamp('2026-02-30 06:30:00 +0200')"),null);});
+test('Apple Health combines overlapping asleep intervals and skips overlapping step reports',()=>{const a=makeApp();const summary=a.inspect(`(()=>{
+ const records=[
+ ['HKCategoryTypeIdentifierSleepAnalysis','HKCategoryValueSleepAnalysisAsleepCore','22:00:00','23:00:00','Watch'],
+ ['HKCategoryTypeIdentifierSleepAnalysis','HKCategoryValueSleepAnalysisAsleepDeep','22:30:00','23:30:00','Watch'],
+ ['HKCategoryTypeIdentifierSleepAnalysis','HKCategoryValueSleepAnalysisInBed','21:00:00','23:59:00','Watch'],
+ ['HKQuantityTypeIdentifierStepCount','100','10:00:00','10:10:00','Phone'],
+ ['HKQuantityTypeIdentifierStepCount','120','10:05:00','10:15:00','Phone']
+ ];
+ const DOMParser=class{parseFromString(){return {documentElement:{localName:'HealthData',querySelector:()=>null,getElementsByTagName:()=>records.map(([type,value,start,end,sourceName])=>({getAttribute:key=>({type,value,startDate:'2026-12-17 '+start+' +0200',endDate:'2026-12-17 '+end+' +0200',sourceName,unit:'count'})[key]}))}}}};
+ return eval('('+summarizeAppleHealth.toString()+')')('<HealthData/>',['2026-12-17']);
+ })()`);eq(summary[0].totals,{'2026-12-17':90});eq(summary[1].totals,{});eq(summary[1].skipped,['2026-12-17']);});
 const asyncTests=async()=>{
  async function restoreFile(a,obj){a.node('restoreMode').value='merge';a.node('upload').files=[{size:100,text:async()=>JSON.stringify(obj)}];await a.inspect("restore($('upload'))");}
  const a=makeApp(JSON.stringify(legacy));await restoreFile(a,{'2026-12-15':{steps:100}});eq(JSON.parse(a.storage.get('nw-data'))['2026-12-14'].water,'750');eq(a.inspect("db['2026-12-15'].steps"),100);results.push('Restore legacy backup merges');

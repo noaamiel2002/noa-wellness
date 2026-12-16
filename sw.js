@@ -1,5 +1,5 @@
-const CACHE='noa-wellness-2026-12-16-v6',PHOTO_CACHE='nw-public-food-images-v1';
-const ASSETS=['./','./index.html','./safety.js','./core.js','./catalog.js','./nutrition-0.js','./nutrition-1.js','./nutrition-2.js','./meals.js','./app.js','./improvements.js','./upgrade.js','./health.js','./photos.js','./dairy-labels.js','./dairy.js','./navigation.js','./style-v2.css','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+const CACHE='noa-wellness-2026-12-17-v7',PHOTO_CACHE='nw-public-food-images-v1';
+const ASSETS=['./','./index.html','./safety.js','./core.js','./catalog.js','./nutrition-0.js','./nutrition-1.js','./nutrition-2.js','./meals.js','./app.js','./improvements.js','./upgrade.js','./health.js','./photos.js','./dairy-labels.js','./dairy.js','./apple-health.js','./wellness-studio.js','./navigation.js','./style-v2.css','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(async c=>{try{await c.addAll(ASSETS.map(p=>new Request(p,{cache:'reload'})));}catch(err){await caches.delete(CACHE);throw err;}})));
 self.addEventListener('message',e=>{if(e.data?.type==='ACTIVATE_UPDATE')self.skipWaiting();});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();const keys=await caches.keys();await Promise.all(keys.filter(k=>k!==CACHE&&(k.startsWith('noa-wellness-')||/^noa-v\d+$/.test(k))).map(k=>caches.delete(k)));})()));
