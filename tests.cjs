@@ -90,6 +90,26 @@ test('Protein calculator uses current input and rejects invalid weight',()=>{con
 test('Every exercise and workout has an on-demand video with a watch link',()=>{const a=makeApp();ok(a.inspect('Object.keys(gluteExercises).every(k=>exerciseVideos[k]&&exerciseDemo(k).includes("youtube.com/watch"))'));a.inspect('go(6)');ok(a.node('app').innerHTML.includes('prior-exercise'));});
 test('Previous lift ignores later dates and blank exercise records',()=>{const a=makeApp(JSON.stringify({'2026-12-15':{gluteWorkouts:{a:{work:[{id:'bridge',kg:5,reps:12}]}}},'2026-12-16':{gluteWorkouts:{a:{work:[{id:'bridge'}]}}},'2026-12-18':{gluteWorkouts:{a:{work:[{id:'bridge',kg:6}]}}}}));eq(a.inspect("priorExercise('bridge','2026-12-17').row.kg"),5);});
 test('Meal suggestions respect time and ingredient filters',()=>{const a=makeApp();ok(a.inspect('mealIdeasFor(5,"yogurt").length>0'));ok(a.inspect('mealIdeasFor(5,"yogurt").every(x=>x.minutes<=5&&x.recipe[2].some(([ingredient])=>/yogurt/i.test(ingredient)))'));eq(a.inspect('mealIdeasFor(5,"tofu").length'),0);});
+test('Smoking tracker saves quick counts and corrections per selected date',()=>{
+ const a=makeApp(JSON.stringify({'2026-12-17':{water:'750'}}));
+ a.inspect("date='2026-12-17';addCigarette();addCigarette()");
+ eq(a.inspect("db['2026-12-17']"),{water:'750',cigarettes:2});
+ a.inspect('editCigaretteCount')({preventDefault(){},currentTarget:{elements:{total:{valueAsNumber:0}}}});
+ eq(makeApp(a.storage.get('nw-data')).inspect("db['2026-12-17'].cigarettes"),0);
+ a.inspect("date='2026-12-18';addCigarette()");
+ const rows=a.inspect('smokingWeekRows()');
+ ok(rows.includes('2026-12-17</time></th><td>0</td>'));
+ ok(rows.includes('2026-12-18</time></th><td>1</td>'));
+ ok(rows.includes('2026-12-16</time></th><td>ללא רישום</td>'));
+});
+test('Smoking tracker retains counts if saving fails and checks backup values',()=>{
+ const a=makeApp(JSON.stringify({'2026-12-18':{cigarettes:4}}));
+ a.state.quota=true;
+ a.inspect("date='2026-12-18';addCigarette()");
+ eq(a.inspect('db[date].cigarettes'),4);
+ eq(a.core.merge({},JSON.parse(a.storage.get('nw-data')))['2026-12-18'].cigarettes,4);
+ for(const value of [-1,1.5,'4',null])throws(()=>a.core.validate({'2026-12-18':{cigarettes:value}}));
+});
 test('Sleep check-in preserves zero awakenings and unrelated manual sleep',()=>{const a=makeApp(JSON.stringify({'2026-12-16':{hours:8}}));a.inspect("date='2026-12-16';go(3)");const elements={quality:{value:'4'},rested:{value:'5'},awakenings:{value:'0'},coffee:{checked:true},nap:{checked:false},stress:{checked:false},late:{checked:false}};a.inspect('saveMorningSleep')({preventDefault(){},currentTarget:{elements}});eq(a.inspect('day().morningSleep'),{quality:4,rested:5,awakenings:0,tags:['coffee']});eq(a.inspect('day().hours'),8);});
 const asyncTests=async()=>{
  async function restoreFile(a,obj){a.node('restoreMode').value='merge';a.node('upload').files=[{size:100,text:async()=>JSON.stringify(obj)}];await a.inspect("restore($('upload'))");}

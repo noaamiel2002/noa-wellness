@@ -17,6 +17,7 @@ function validate(x,count=177){
  for(const [key,value] of Object.entries(x)){
   if(/^\d{4}-/.test(key)){
    if(!validDate(key)||!record(value))throw Error('Invalid date');
+   if(value.cigarettes!==undefined&&(!Number.isSafeInteger(value.cigarettes)||value.cigarettes<0))throw Error('Invalid cigarette count');
    if(value.foods!==undefined){
     if(!Array.isArray(value.foods))throw Error('Invalid foods');
     for(const f of value.foods)if(!record(f)||!Number.isInteger(f.i)||f.i<0||f.i>=count)throw Error('Unknown food');

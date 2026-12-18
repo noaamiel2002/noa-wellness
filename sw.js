@@ -1,4 +1,4 @@
-const CACHE='noa-wellness-2026-12-18-v9',PHOTO_CACHE='nw-public-food-images-v1';
+const CACHE='noa-wellness-2026-12-18-v10',PHOTO_CACHE='nw-public-food-images-v1';
 const ASSETS=['./','./index.html','./safety.js','./core.js','./catalog.js','./nutrition-0.js','./nutrition-1.js','./nutrition-2.js','./meals.js','./app.js','./improvements.js','./upgrade.js','./health.js','./photos.js','./dairy-labels.js','./dairy.js','./apple-health.js','./wellness-studio.js','./glute-training.js','./wellness-additions.js','./navigation.js','./style-v2.css','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(async c=>{try{await c.addAll(ASSETS.map(p=>new Request(p,{cache:'reload'})));}catch(err){await caches.delete(CACHE);throw err;}})));
 self.addEventListener('message',e=>{if(e.data?.type==='ACTIVATE_UPDATE')self.skipWaiting();});

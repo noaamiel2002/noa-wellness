@@ -116,10 +116,63 @@ function renderMealIdeas(){
   return '<details><summary>'+esc(T(recipe[0],recipe[1]))+' · '+minutes+' '+T('דק׳','min')+' · '+protein+'</summary><ul>'+recipe[2].map(([ingredient,g])=>'<li>'+esc(T(foods[foodIndex(ingredient)][1],ingredient))+' · '+g+' g</li>').join('')+'</ul><p>'+esc(T(recipe[3],recipe[4]))+'</p><button onclick="logRecipe('+i+')">'+T('הוספת מנה ליומן','Log a serving')+'</button></details>';
  }).join('')||'<p>'+T('אין כרגע התאמה. נסי לבחור יותר זמן או מצרך אחר.','No match yet. Try a longer time or a different ingredient.')+'</p>';
 }
+function smokingCountText(){
+ const count=db[date]?.cigarettes;
+ return count===undefined?T('טרם נרשמה כמות','No count logged'):String(count);
+}
+function smokingWeekRows(){
+ return NWCore.range(date,7).reverse().map(key=>{
+  const count=db[key]?.cigarettes;
+  return '<tr><th scope="row"><time datetime="'+key+'">'+key+'</time></th><td>'+(count??T('ללא רישום','Not logged'))+'</td></tr>';
+ }).join('');
+}
+function smokingPanel(){
+ return `<section class="nw-feature" aria-labelledby="smokingHeading">
+ <h3 id="smokingHeading">${T('מעקב עישון','Smoking tracker')}</h3>
+ <p><time datetime="${esc(date)}">${esc(date)}</time> · ${T('סיגריות שנרשמו','Cigarettes logged')}: <strong id="smokingCount" role="status">${smokingCountText()}</strong></p>
+ <button type="button" onclick="addCigarette()">${T('+ סיגריה אחת','+ One cigarette')}</button>
+ <details>
+  <summary>${T('עדכון הכמות היומית','Edit daily count')}</summary>
+  <form onsubmit="editCigaretteCount(event)">
+   <label>${T('מספר סיגריות','Number of cigarettes')} <input id="smokingTotal" name="total" type="number" min="0" step="1" inputmode="numeric" required value="${db[date]?.cigarettes??''}"></label>
+   <button>${T('שמירת כמות','Save count')}</button>
+  </form>
+ </details>
+ <details>
+  <summary>${T('7 ימים עד התאריך שבחרת','7 days ending on the selected date')}</summary>
+  <div class="table-scroll"><table><thead><tr><th scope="col">${T('תאריך','Date')}</th><th scope="col">${T('סיגריות','Cigarettes')}</th></tr></thead><tbody id="smokingWeek">${smokingWeekRows()}</tbody></table></div>
+ </details>
+ </section>`;
+}
+function saveCigaretteCount(count){
+ if(!Number.isSafeInteger(count)||count<0){
+  alert(T('הזיני מספר שלם של 0 ומעלה.','Enter a whole number of zero or more.'));
+  return;
+ }
+ const previous=db[date]??{};
+ db[date]={...previous,cigarettes:count};
+ try{save();}
+ catch{
+  if(loadError)db[date]=previous;
+  return;
+ }
+ $('smokingCount').textContent=smokingCountText();
+ $('smokingTotal').value=String(count);
+ $('smokingWeek').innerHTML=smokingWeekRows();
+}
+function addCigarette(){
+ saveCigaretteCount((db[date]?.cigarettes??0)+1);
+}
+function editCigaretteCount(event){
+ event.preventDefault();
+ saveCigaretteCount(event.currentTarget.elements.total.valueAsNumber);
+}
+
 const beforeWellnessAdditions=render;
 render=function(){
  beforeWellnessAdditions();
  const app=$('app');
+ if(page===0)app.querySelector('.hero')?.insertAdjacentHTML('afterend',smokingPanel());
  if(page===3)app.insertAdjacentHTML('beforeend',sleepCheckIn());
  if(page===5||page===6){
   app.insertAdjacentHTML('beforeend',mealIdeasPanel());
