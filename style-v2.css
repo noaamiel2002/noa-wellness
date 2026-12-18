@@ -18,3 +18,6 @@
 .glute-row legend{font-weight:700;padding:0 8px}
 .glute-row p{margin:4px 0 8px}
 .glute-row .nw-grid{margin-top:12px}
+
+.glute-demo{margin-block:12px}
+.glute-player{display:block;border:0;width:min(100%,560px);aspect-ratio:16/9;min-height:200px;margin-block:10px;border-radius:12px}
