@@ -2,6 +2,12 @@
 (function(root){
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+'T12:00:00Z'))&&new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s;
+function sleepSpanMinutes(asleep,woke){
+ const time=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
+ if(typeof asleep!=='string'||typeof woke!=='string'||!time.test(asleep)||!time.test(woke)||asleep===woke)return null;
+ const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+ return (minutes(woke)-minutes(asleep)+1440)%1440;
+}
 function validate(x,count=177){
  if(!record(x))throw Error('Invalid backup');
  let nodes=0;
@@ -18,6 +24,7 @@ function validate(x,count=177){
   if(/^\d{4}-/.test(key)){
    if(!validDate(key)||!record(value))throw Error('Invalid date');
    if(value.cigarettes!==undefined&&(!Number.isSafeInteger(value.cigarettes)||value.cigarettes<0))throw Error('Invalid cigarette count');
+   if(value.manualSleep!==undefined&&(!record(value.manualSleep)||sleepSpanMinutes(value.manualSleep.asleep,value.manualSleep.woke)===null))throw Error('Invalid manual sleep times');
    if(value.foods!==undefined){
     if(!Array.isArray(value.foods))throw Error('Invalid foods');
     for(const f of value.foods)if(!record(f)||!Number.isInteger(f.i)||f.i<0||f.i>=count)throw Error('Unknown food');
@@ -47,5 +54,5 @@ function merge(a,b,count=177){
  }
  return validate(out,count);
 }
-root.NWSafety={validate,merge,validDate};
+root.NWSafety={validate,merge,validDate,sleepSpanMinutes};
 })(globalThis);

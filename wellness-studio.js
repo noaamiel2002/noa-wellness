@@ -16,14 +16,55 @@ function bedtime(wake,goal,latency){
  const minute=((Math.round(h*60+m-goal*60-latency)%1440)+1440)%1440;
  return String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
 }
+function manualSleepMinutes(key){
+ const entry=db[key],hours=entry?.hours;
+ return hours!==undefined&&hours!==''&&Number.isFinite(Number(hours))?Math.round(Number(hours)*60):null;
+}
+function loggedSleepTimes(key){
+ const times=db[key]?.manualSleep;
+ return times&&NWSafety.sleepSpanMinutes(times.asleep,times.woke)===manualSleepMinutes(key)?times:null;
+}
+function manualSleepPanel(){
+ const times=loggedSleepTimes(date),minutes=manualSleepMinutes(date);
+ return '<section class="nw-feature"><h3>'+T('רישום שינה ידני','Manual sleep log')+'</h3><p>'+T('בחרי למעלה את התאריך שבו קמת. אם נרדמת לפני חצות, בחרי את שעת ההירדמות מהערב הקודם.','Select the date you woke up above. If you fell asleep before midnight, enter the time from the previous evening.')+'</p><form oninput="previewManualSleep(this)" onsubmit="saveManualSleep(event)"><div class="nw-grid"><label>'+T('מתי נרדמתי','When I fell asleep')+'<input name="asleep" type="time" required value="'+esc(times?.asleep??'')+'"></label><label>'+T('מתי קמתי','When I woke up')+'<input name="woke" type="time" required value="'+esc(times?.woke??'')+'"></label></div><p>'+T('משך השינה: ','Sleep duration: ')+'<output id="manualSleepPreview">'+sleepTime(minutes)+'</output></p><button>'+T('שמירת שעות השינה','Save sleep times')+'</button></form><details><summary>'+T('הזנת משך השינה בלבד','Enter duration only')+'</summary><form onsubmit="saveManualSleepDuration(event)"><label>'+T('כמה שעות ישנתי','Hours I slept')+'<input name="hours" type="number" min="0" max="24" step="any" required value="'+esc(day().hours??'')+'"></label><button>'+T('שמירת משך השינה','Save sleep duration')+'</button></form></details><p id="manualSleepStatus" role="status"></p></section>';
+}
+function previewManualSleep(form){
+ $('manualSleepPreview').textContent=sleepTime(NWSafety.sleepSpanMinutes(form.elements.asleep.value,form.elements.woke.value));
+}
+function saveManualSleep(event){
+ event.preventDefault();
+ const {asleep,woke}=event.currentTarget.elements;
+ const minutes=NWSafety.sleepSpanMinutes(asleep.value,woke.value);
+ if(minutes===null){
+  $('manualSleepStatus').textContent=T('בחרי שעות הירדמות וקימה שונות.','Choose different sleep and wake times.');
+  return;
+ }
+ storeManualSleep(Math.round(minutes*100/60)/100,{asleep:asleep.value,woke:woke.value});
+}
+function saveManualSleepDuration(event){
+ event.preventDefault();
+ const input=event.currentTarget.elements.hours;
+ const hours=input.valueAsNumber;
+ if(!Number.isFinite(hours)||hours<0||hours>24)return;
+ storeManualSleep(hours,null);
+}
+function storeManualSleep(hours,times){
+ if(loadError)return;
+ const entry=day();
+ entry.hours=hours;
+ if(times)entry.manualSleep=times;
+ else delete entry.manualSleep;
+ try{save();}catch{return;}
+ render();
+ $('manualSleepStatus').textContent=T('רישום השינה נשמר לתאריך '+date+'.','Sleep saved for '+date+'.');
+}
 function sleepPlanner(){
  const d=day(),plan=bedtime(d.wake||'07:00',Number(d.goal??8),Number(d.latency??15));
  const rows=NWCore.range(date,7).map(key=>{
-  const manual=db[key]?.hours, imported=db.appleHealth?.[key]?.sleep?.value;
-  const manualMinutes=manual!==undefined&&manual!==''&&Number.isFinite(Number(manual))?Math.round(Number(manual)*60):null;
-  return '<tr><th scope="row">'+key.slice(5)+'</th><td>'+sleepTime(manualMinutes)+'</td><td>'+sleepTime(imported)+'</td></tr>';
+  const times=loggedSleepTimes(key), imported=db.appleHealth?.[key]?.sleep?.value;
+  return '<tr><th scope="row">'+key.slice(5)+'</th><td>'+sleepTime(manualSleepMinutes(key))+(times?'<br><small dir="ltr">'+esc(times.asleep)+' – '+esc(times.woke)+'</small>':'')+'</td><td>'+sleepTime(imported)+'</td></tr>';
  }).join('');
- return '<section class="nw-feature nw-sleep"><h2>'+T('מרכז שינה','Sleep center')+'</h2>'+wellnessDate()+'<div class="nw-plan"><strong dir="ltr">'+plan+'</strong><span>'+T('שעת כניסה למיטה לפי התכנון שלך','Your planned time to get into bed')+'</span></div><details '+((d.wake===undefined&&d.goal===undefined&&d.latency===undefined)?'open':'')+'><summary>'+T('תכנון הלילה','Plan tonight')+'</summary><form onsubmit="saveSleepPlan(event)"><div class="nw-grid"><label>'+T('שעת יקיצה','Wake time')+'<input name="wake" type="time" required value="'+esc(d.wake||'07:00')+'"></label><label>'+T('יעד שעות שינה','Sleep goal in hours')+'<input name="goal" type="number" min="0.25" max="24" step="any" required value="'+esc(d.goal??8)+'"></label><label>'+T('דקות עד להירדמות','Minutes to fall asleep')+'<input name="latency" type="number" min="0" max="720" step="any" required value="'+esc(d.latency??15)+'"></label></div><button>'+T('עדכון התכנון','Update plan')+'</button></form></details></section><section class="nw-feature"><h3>'+T('שבעת הלילות האחרונים','Last seven nights')+'</h3>'+field('hours','שעות שינה שרשמתי','Hours I slept','number')+'<div class="table-scroll"><table><thead><tr><th>'+T('תאריך','Date')+'</th><th>'+T('ידני','Manual')+'</th><th>Apple Health</th></tr></thead><tbody>'+rows+'</tbody></table></div><button onclick="go(5)">'+T('פתיחת כלי הרווחה וייבוא שינה','Open wellness tools and import sleep')+'</button></section>';
+ return '<section class="nw-feature nw-sleep"><h2>'+T('מרכז שינה','Sleep center')+'</h2>'+wellnessDate()+'<div class="nw-plan"><strong dir="ltr">'+plan+'</strong><span>'+T('שעת כניסה למיטה לפי התכנון שלך','Your planned time to get into bed')+'</span></div><details '+((d.wake===undefined&&d.goal===undefined&&d.latency===undefined)?'open':'')+'><summary>'+T('תכנון הלילה','Plan tonight')+'</summary><form onsubmit="saveSleepPlan(event)"><div class="nw-grid"><label>'+T('שעת יקיצה','Wake time')+'<input name="wake" type="time" required value="'+esc(d.wake||'07:00')+'"></label><label>'+T('יעד שעות שינה','Sleep goal in hours')+'<input name="goal" type="number" min="0.25" max="24" step="any" required value="'+esc(d.goal??8)+'"></label><label>'+T('דקות עד להירדמות','Minutes to fall asleep')+'<input name="latency" type="number" min="0" max="720" step="any" required value="'+esc(d.latency??15)+'"></label></div><button>'+T('עדכון התכנון','Update plan')+'</button></form></details></section>'+manualSleepPanel()+'<section class="nw-feature"><h3>'+T('שבעת הלילות האחרונים','Last seven nights')+'</h3><div class="table-scroll"><table><thead><tr><th>'+T('תאריך','Date')+'</th><th>'+T('ידני','Manual')+'</th><th>Apple Health</th></tr></thead><tbody>'+rows+'</tbody></table></div><button onclick="go(5)">'+T('פתיחת כלי הרווחה וייבוא שינה','Open wellness tools and import sleep')+'</button></section>';
 }
 function saveSleepPlan(event){
  event.preventDefault();const input=event.currentTarget.elements,wake=input.wake.value,goal=Number(input.goal.value),latency=Number(input.latency.value);

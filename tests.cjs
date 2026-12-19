@@ -110,6 +110,32 @@ test('Smoking tracker retains counts if saving fails and checks backup values',(
  eq(a.core.merge({},JSON.parse(a.storage.get('nw-data')))['2026-12-18'].cigarettes,4);
  for(const value of [-1,1.5,'4',null])throws(()=>a.core.validate({'2026-12-18':{cigarettes:value}}));
 });
+test('Manual sleep saves overnight times and exact duration under the wake date',()=>{
+ const dateKey='2026-12-19',a=makeApp(JSON.stringify({appleHealth:{[dateKey]:{sleep:{value:460,source:'Watch'}}}}));
+ a.inspect("date='2026-12-19';go(3)");
+ ok(a.node('app').innerHTML.includes('רישום שינה ידני'));
+ a.inspect('saveManualSleep')({preventDefault(){},currentTarget:{elements:{asleep:{value:'23:30'},woke:{value:'07:05'}}}});
+ const data=JSON.parse(a.storage.get('nw-data'));
+ eq(data[dateKey],{hours:7.58,manualSleep:{asleep:'23:30',woke:'07:05'}});
+ eq(data.appleHealth[dateKey].sleep.value,460);
+ eq(a.inspect("manualSleepMinutes('2026-12-19')"),455);
+ eq(a.inspect("NWSafety.sleepSpanMinutes('01:00','08:15')"),435);
+ eq(a.inspect("NWSafety.sleepSpanMinutes('07:00','07:00')"),null);
+ a.inspect('saveManualSleepDuration')({preventDefault(){},currentTarget:{elements:{hours:{valueAsNumber:6.5}}}});
+ eq(a.inspect("db[date].hours"),6.5);
+ eq(a.inspect("db[date].manualSleep"),undefined);
+});
+test('All 21 recipes use their own cached image in the recipe panel',()=>{
+ const a=makeApp();
+ const pictures=a.inspect("mealRecipes.map((_,i)=>recipePhoto(i))");
+ eq(pictures.length,21);
+ for(let i=0;i<pictures.length;i++){
+  const path='recipe-photos/'+String(i+1).padStart(2,'0')+(i===20?'.png':'.jpg');
+  ok(pictures[i].includes(path)&&sources.sw.includes(path));
+ }
+ a.inspect('go(4)');
+ ok(a.node('app').innerHTML.includes('recipe-photos/21.png'));
+});
 test('Sleep check-in preserves zero awakenings and unrelated manual sleep',()=>{const a=makeApp(JSON.stringify({'2026-12-16':{hours:8}}));a.inspect("date='2026-12-16';go(3)");const elements={quality:{value:'4'},rested:{value:'5'},awakenings:{value:'0'},coffee:{checked:true},nap:{checked:false},stress:{checked:false},late:{checked:false}};a.inspect('saveMorningSleep')({preventDefault(){},currentTarget:{elements}});eq(a.inspect('day().morningSleep'),{quality:4,rested:5,awakenings:0,tags:['coffee']});eq(a.inspect('day().hours'),8);});
 const asyncTests=async()=>{
  async function restoreFile(a,obj){a.node('restoreMode').value='merge';a.node('upload').files=[{size:100,text:async()=>JSON.stringify(obj)}];await a.inspect("restore($('upload'))");}
