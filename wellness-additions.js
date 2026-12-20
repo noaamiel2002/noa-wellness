@@ -172,7 +172,7 @@ const beforeWellnessAdditions=render;
 render=function(){
  beforeWellnessAdditions();
  const app=$('app');
- if(page===0)app.querySelector('.hero')?.insertAdjacentHTML('afterend',smokingPanel());
+ if(page===0)app.querySelector('.today-shortcuts')?.insertAdjacentHTML('afterend',smokingPanel());
  if(page===3)app.insertAdjacentHTML('beforeend',sleepCheckIn());
  if(page===5||page===6){
   app.insertAdjacentHTML('beforeend',mealIdeasPanel());

@@ -97,5 +97,5 @@ render=function(){
  if(page!==5)studioBaseRender();
  else{document.documentElement.lang=lang;document.documentElement.dir=T('rtl','ltr');$('lang').textContent=T('EN','עברית');$('app').innerHTML=wellnessStudio();calmStatus();}
  if(page===3)$('app').innerHTML=sleepPlanner();
- if(page===0)$('app').querySelector?.('.hero')?.insertAdjacentHTML('afterend','<section class="nw-feature nw-home"><div><h3>'+T('זמן לעצמי','Time for me')+'</h3><p>'+T('הרגלים, דקת שקט ו־Apple Health','Habits, a quiet minute and Apple Health')+'</p></div><button onclick="go(5)">'+T('לכלים שלי','Open my tools')+'</button></section>');
+ if(page===0)$('app').querySelector?.('.today-shortcuts')?.insertAdjacentHTML('afterend','<section class="nw-feature nw-home"><div><h3>'+T('זמן לעצמי','Time for me')+'</h3><p>'+T('הרגלים, דקת שקט ו־Apple Health','Habits, a quiet minute and Apple Health')+'</p></div><button onclick="go(5)">'+T('לכלים שלי','Open my tools')+'</button></section>');
 };
