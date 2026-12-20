@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs');
-const sources=Object.fromEntries(['safety','core','catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','glute-training','wellness-additions','navigation','sw'].map(k=>[k,fs.readFileSync(k+'.js','utf8')]));
+const sources=Object.fromEntries(['safety','core','catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','glute-training','wellness-additions','hair-guide','navigation','sw'].map(k=>[k,fs.readFileSync(k+'.js','utf8')]));
 async function applicationTests(sources){
 
 function makeApp(raw){
@@ -9,7 +9,7 @@ function makeApp(raw){
  const document={documentElement:{},getElementById:node,createElement:()=>node('created-'+nodes.size),body:{appendChild(){}}};
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>{if(state.quota)throw Error('QuotaExceededError');storage.set(k,v);}};
  const TestBlob=class{constructor(parts){this.size=parts.reduce((n,x)=>n+String(x).length,0);}};
- const scripts=sources.safety.replace('(globalThis)','(window)')+'\nconst NWSafety=window.NWSafety;\n'+sources.core.replace('(globalThis)','(window)')+'\nconst NWCore=window.NWCore;\n'+['catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','glute-training','wellness-additions','navigation'].map(k=>sources[k]).join('\n');
+ const scripts=sources.safety.replace('(globalThis)','(window)')+'\nconst NWSafety=window.NWSafety;\n'+sources.core.replace('(globalThis)','(window)')+'\nconst NWCore=window.NWCore;\n'+['catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','glute-training','wellness-additions','hair-guide','navigation'].map(k=>sources[k]).join('\n');
  const factory=new Function('window','document','localStorage','navigator','alert','confirm','Blob','URL','setTimeout',scripts+'\nreturn {inspect:s=>eval(s),core:NWSafety};');
  const app=factory({},document,localStorage,{},s=>state.alerts.push(s),s=>{state.confirms.push(s);return true;},TestBlob,{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},()=>{});
  return {...app,node,state,storage};
@@ -135,6 +135,18 @@ test('All 21 recipes use their own cached image in the recipe panel',()=>{
  }
  a.inspect('go(4)');
  ok(a.node('app').innerHTML.includes('recipe-photos/21.png'));
+});
+test('Hair is a dedicated bilingual tab with research and existing tracking',()=>{
+ const a=makeApp();
+ a.inspect('go(7)');
+ ok(a.node('nav').innerHTML.includes('go(7)'));
+ const hebrew=a.node('app').innerHTML;
+ for(const content of ['מינוקסידיל','נשירה מפושטת','רוזמרין','השוואת תמונות שיער','אלבום מעקב שיער','pubmed.ncbi.nlm.nih.gov/27225981/'])ok(hebrew.includes(content),content);
+ ok(a.inspect('hairGuide.every(group=>group.topics.every(topic=>topic.sources.every(key=>hairSources[key])))'));
+ a.inspect("lang='en';render()");
+ ok(a.node('app').innerHTML.includes('Topical minoxidil'));
+ a.inspect('go(6)');
+ ok(a.node('app').innerHTML.includes('Home glute training'));
 });
 test('Sleep check-in preserves zero awakenings and unrelated manual sleep',()=>{const a=makeApp(JSON.stringify({'2026-12-16':{hours:8}}));a.inspect("date='2026-12-16';go(3)");const elements={quality:{value:'4'},rested:{value:'5'},awakenings:{value:'0'},coffee:{checked:true},nap:{checked:false},stress:{checked:false},late:{checked:false}};a.inspect('saveMorningSleep')({preventDefault(){},currentTarget:{elements}});eq(a.inspect('day().morningSleep'),{quality:4,rested:5,awakenings:0,tags:['coffee']});eq(a.inspect('day().hours'),8);});
 const asyncTests=async()=>{
