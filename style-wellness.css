@@ -144,3 +144,11 @@ nav svg { width: 19px; height: 19px; }
 }
 
 #recipeLibrary { scroll-margin-block-start: 12px; }
+
+.plate-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(70px,1fr) auto;gap:8px;align-items:end;border-block-end:1px solid var(--line);padding-block:10px}
+.plate-row input,.plate-row select{margin-block-end:0}
+.plate-product{grid-column:1/-1}
+#plateStatus:empty,#plateCopyStatus:empty{display:none}
+.plate-handoff a{display:flex;align-items:center;justify-content:center;min-height:44px;flex:1;border-radius:12px;border:1px solid var(--line);padding:8px}
+
+.plate-product:empty{display:none}
