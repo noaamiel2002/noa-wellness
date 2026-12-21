@@ -1,6 +1,6 @@
 const plateVisionFoods=[
  ['Baked salmon','a cooked salmon fillet'],['Sardines','sardines'],['Canned light tuna in water','flaked tuna'],
- ['Hard-boiled egg','a boiled egg'],['Cooked brown rice','cooked brown rice'],['Cooked quinoa','cooked quinoa'],
+ ['Hard-boiled egg','a boiled egg'],['Cooked brown rice','cooked brown rice'],['Cooked white rice','cooked white rice'],['Cooked quinoa','cooked quinoa'],
  ['Cooked whole wheat pasta','whole wheat pasta'],['Baked potato','baked potato'],['Baked sweet potato','roasted sweet potato'],
  ['Cooked broccoli','cooked broccoli'],['Cooked carrot','cooked carrots'],['Cooked spinach','cooked spinach'],
  ['Tomato','tomatoes'],['Cucumber','sliced cucumber'],['Avocado','avocado flesh'],['Lettuce','fresh lettuce'],

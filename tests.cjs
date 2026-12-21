@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs');
-const sources=Object.fromEntries(['safety','core','catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','glute-training','wellness-additions','hair-guide','plate-log','plate-vision','navigation','sw'].map(k=>[k,fs.readFileSync(k+'.js','utf8')]));
+const sources=Object.fromEntries(['safety','core','catalog','food-expansion','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','glute-training','wellness-additions','hair-guide','household-measures','plate-log','plate-vision','navigation','sw'].map(k=>[k,fs.readFileSync(k+'.js','utf8')]));
 async function applicationTests(sources){
 
 function makeApp(raw){
@@ -9,7 +9,7 @@ function makeApp(raw){
  const document={documentElement:{},getElementById:node,createElement:()=>node('created-'+nodes.size),body:{appendChild(){}}};
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>{if(state.quota)throw Error('QuotaExceededError');storage.set(k,v);}};
  const TestBlob=class{constructor(parts){this.size=parts.reduce((n,x)=>n+String(x).length,0);}};
- const scripts=sources.safety.replace('(globalThis)','(window)')+'\nconst NWSafety=window.NWSafety;\n'+sources.core.replace('(globalThis)','(window)')+'\nconst NWCore=window.NWCore;\n'+['catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','glute-training','wellness-additions','hair-guide','plate-log','plate-vision','navigation'].map(k=>sources[k]).join('\n');
+ const scripts=sources.safety.replace('(globalThis)','(window)')+'\nconst NWSafety=window.NWSafety;\n'+sources.core.replace('(globalThis)','(window)')+'\nconst NWCore=window.NWCore;\n'+['catalog','food-expansion','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','glute-training','wellness-additions','hair-guide','household-measures','plate-log','plate-vision','navigation'].map(k=>sources[k]).join('\n');
  const factory=new Function('window','document','localStorage','navigator','alert','confirm','Blob','URL','setTimeout',scripts+'\nreturn {inspect:s=>eval(s),core:NWSafety};');
  const app=factory({},document,localStorage,{},s=>state.alerts.push(s),s=>{state.confirms.push(s);return true;},TestBlob,{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},()=>{});
  return {...app,node,state,storage};
@@ -24,7 +24,7 @@ const core=makeApp().core;
 test('Legacy backup validation',()=>eq(core.validate(legacy),legacy));
 test('Reject arrays as root',()=>throws(()=>core.validate([])));
 test('Reject impossible calendar date',()=>throws(()=>core.validate({'2026-02-30':{}})));
-test('Reject invalid food index',()=>throws(()=>core.validate({'2026-12-15':{foods:[{i:250}]}})));
+test('Reject invalid food index',()=>throws(()=>core.validate({'2026-12-15':{foods:[{i:309}]}})));
 test('Reject fractional food index',()=>throws(()=>core.validate({'2026-12-15':{foods:[{i:.5}]}})));
 test('Reject remote album photos',()=>throws(()=>core.validate({hairPhotos:[{date:'2026-12-15',src:'https://example.com/photo'}]})));
 test('Reject executable image format',()=>throws(()=>core.validate({hairPhotos:[{date:'2026-12-15',src:'data:image/svg+xml;base64,PHN2Zz4='}]})));
@@ -35,9 +35,9 @@ test('Reject excessive nesting',()=>{let x={};let p=x;for(let i=0;i<15;i++)p=p.a
 test('Merge retains existing daily fields',()=>eq(core.merge(legacy,{'2026-12-14':{water:'900',hours:8}})['2026-12-14'],{water:'750',foods:[{i:176,qty:'one'}],mood:'טוב',hours:8}));
 test('Merge deduplicates foods and shopping',()=>{let m=core.merge(legacy,{'2026-12-14':{foods:[{i:176,qty:'one'},{i:0,qty:'100'}]},shopping:['חלב','ביצה']});eq(m.shopping,['חלב','ביצה']);eq(m['2026-12-14'].foods.length,2);});
 test('Merge does not mutate original',()=>{core.merge(legacy,{'2026-12-14':{hours:8}});eq(legacy['2026-12-14'].hours,undefined);});
-test('Catalog expands to 250 and preserves last legacy index',()=>{const a=makeApp();eq(a.inspect('foods.length'),250);eq(a.inspect('foods[176][2]'),'Pickled cucumber');});
+test('Catalog expands to 309 and preserves last legacy index',()=>{const a=makeApp();eq(a.inspect('foods.length'),309);eq(a.inspect('foods[176][2]'),'Pickled cucumber');});
 test('All five pages render in Hebrew and English',()=>{const a=makeApp(JSON.stringify(legacy));for(const lang of ['he','en'])for(let i=0;i<5;i++)a.inspect('lang="'+lang+'";go('+i+')');eq(a.storage.get('nw-data'),JSON.stringify(legacy));});
-test('All 250 food details and 22 topics render',()=>{const a=makeApp();for(let i=0;i<250;i++)a.inspect('food('+i+')');for(let i=0;i<22;i++)a.inspect('topic('+i+')');});
+test('All 309 food details and 22 topics render',()=>{const a=makeApp();for(let i=0;i<309;i++)a.inspect('food('+i+')');for(let i=0;i<22;i++)a.inspect('topic('+i+')');});
 test('Save succeeds without changing unrelated legacy data',()=>{const a=makeApp(JSON.stringify(legacy));a.inspect("date='2026-12-14';set('water',1000)");eq(JSON.parse(a.storage.get('nw-data'))['2026-12-14'].foods,legacy['2026-12-14'].foods);});
 test('Quota error rolls back memory and retains stored bytes',()=>{const a=makeApp(JSON.stringify(legacy));a.state.quota=true;throws(()=>a.inspect("date='2026-12-14';set('water',900)"));eq(a.inspect('day().water'),'750');eq(a.storage.get('nw-data'),JSON.stringify(legacy));});
 test('Corrupt stored journal cannot be overwritten',()=>{const a=makeApp('{broken');throws(()=>a.inspect("set('water',500)"));eq(a.storage.get('nw-data'),'{broken');});
@@ -48,7 +48,7 @@ test('Photo persistence uses the same protected save path',()=>{ok(!sources.app.
 test('Backup export keeps data read-only',()=>{const a=makeApp(JSON.stringify(legacy));a.inspect('backup()');eq(a.storage.get('nw-data'),JSON.stringify(legacy));eq(a.state.downloads.length,1);});
 test('Service-worker syntax compiles',()=>new Function(sources.sw));
 test('Outdated tab cannot overwrite another tab journal',()=>{const a=makeApp(JSON.stringify(legacy)),latest=JSON.stringify({...legacy,'2026-12-16':{steps:1234}});a.storage.set('nw-data',latest);throws(()=>a.inspect("set('water',900)"));eq(a.storage.get('nw-data'),latest);ok(a.state.alerts.some(s=>s.includes('לשונית אחרת')));});
-test('Numeric profiles cover 241 foods and all 21 recipes have ingredients',()=>{const a=makeApp();eq(a.inspect('foods.filter((_,i)=>profile(i)).length'),241);eq(a.inspect('mealRecipes.length'),21);ok(a.inspect('mealRecipes.every(r=>r[2].every(([key])=>foodIndex(key)>=0&&!!profile(foodIndex(key))))'));});
+test('Numeric profiles cover 300 foods and all 21 recipes have ingredients',()=>{const a=makeApp();eq(a.inspect('foods.filter((_,i)=>profile(i)).length'),300);eq(a.inspect('mealRecipes.length'),21);ok(a.inspect('mealRecipes.every(r=>r[2].every(([key])=>foodIndex(key)>=0&&!!profile(foodIndex(key))))'));});
 test('Scaling retains missing nutrients and true zero',()=>{const a=makeApp();eq(a.inspect('NWCore.scale({kcal:41,vitaminD:0},200)'),{kcal:82,vitaminD:0});});
 test('Totals distinguish partial coverage from known zero',()=>{const a=makeApp();eq(a.inspect('NWCore.totals([{nutrients:{kcal:41,vitaminD:0}},{i:2}])'),{values:{kcal:41,vitaminD:0},coverage:{kcal:1,vitaminD:1},count:2});});
 test('Invalid weights and nutrient snapshots are rejected on restore',()=>{const a=makeApp();for(const f of [{i:0,grams:0},{i:0,grams:-1},{i:0,grams:100001},{i:0,nutrients:{kcal:-1}},{i:0,nutrients:[]}])throws(()=>a.core.validate({'2026-12-16':{foods:[f]}}));});
@@ -168,6 +168,18 @@ test('Plate requires a dairy label and does not silently convert grams to millil
  eq(a.inspect("plateRows[0].amount"),'');
  a.inspect("changePlateAmount(0,'100')");
  eq(a.inspect("plateEntry(plateRows[0]).unit"),'ml');
+});
+test('Expanded foods have sourced portions, aliases and exact household calculations',()=>{
+ const a=makeApp();
+ eq(a.inspect("plateIndex('אורז מבושל')"),250);
+ eq(a.inspect("profile(plateIndex('מיונז')).fdcId"),2710204);
+ eq(a.inspect("plateEntry(parsePlate('אורז מבושל | חצי כוס')[0]).grams"),79);
+ eq(a.inspect("plateEntry(parsePlate('טריאקי | 1/2 כף')[0]).grams"),8);
+ ok(Math.abs(a.inspect("plateEntry(parsePlate('רוטב צילי מתוק | 1 כף')[0]).nutrients.kcal")-40)<1e-5);
+ ok(Math.abs(a.inspect("plateEntry(parsePlate('מיונז | 3 כפיות')[0]).grams")-13.8)<1e-8);
+ eq(a.inspect("plateEntry(parsePlate('רוטב צילי מתוק | כוס')[0])"),null);
+ a.inspect("plateRows=parsePlate('אורז מבושל | 1 כוס');savePlate()");
+ eq(a.inspect('day().foods[0].grams'),158);
 });
 test('Hair is a dedicated bilingual tab with research and existing tracking',()=>{
  const a=makeApp();

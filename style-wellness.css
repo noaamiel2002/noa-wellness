@@ -156,3 +156,6 @@ nav svg { width: 19px; height: 19px; }
 .plate-vision img{display:block;width:min(100%,380px);aspect-ratio:4/3;object-fit:contain;background:#f3edf6;border-radius:14px}
 #plateVisionStatus:empty{display:none}
 .plate-vision input[type=file]{padding:.55em;background:#fffdfa}
+
+.plate-row{grid-template-columns:minmax(105px,2fr) minmax(60px,1fr) minmax(75px,1fr) auto}
+@media(max-width:490px){.plate-row{grid-template-columns:1fr 1fr auto}.plate-row>label:first-child{grid-column:1/-1}}

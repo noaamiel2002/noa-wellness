@@ -9,6 +9,7 @@ function plateNormalize(s){
  return s.normalize('NFKC').toLowerCase().replace(/[\u0591-\u05c7]/g,'').replace(/['"׳״’]/g,'').replace(/[\s־-]+/g,' ').trim();
 }
 const plateAliases={
+ 'אורז מבושל':'Cooked white rice','אורז לבן':'Cooked white rice','מיונז':'Mayonnaise','טריאקי':'Teriyaki sauce','צ׳ילי מתוק':'Sweet chili sauce','רוטב צילי מתוק':'Sweet chili sauce','רוטב סויה רגיל':'Soy sauce',
  'אורז מלא מבושל':'Cooked brown rice','אורז חום מבושל':'Cooked brown rice','ברוקולי מבושל':'Cooked broccoli',
  'סלמון בתנור':'Baked salmon','סלמון אפוי':'Baked salmon','ביצה מבושלת':'Hard-boiled egg','ביצה קשה':'Hard-boiled egg',
  'גרגירי חומוס מבושלים':'Cooked chickpeas','גרגירי חומוס':'Cooked chickpeas','עדשים מבושלות':'Cooked lentils',
@@ -28,8 +29,7 @@ function parsePlate(text){
  if(!rows.length||rows.length>plateMaxRows)throw Error('row count');
  return rows.map(line=>{
   const [label,qty]=line.replace(/^(?:[-•]\s*|\d+[.)]\s+)/,'').split('|');
-  const amount=qty?.trim().match(/^(\d+(?:[,.]\d+)?)\s*(?:g|grams?|גרם|גר['׳])?$/i);
-  return {name:label.trim().slice(0,160),amount:amount?amount[1].replace(',','.'):'',product:''};
+  return {name:label.trim().slice(0,160),...parseHouseholdAmount(qty),product:''};
  });
 }
 function plateProducts(i){
@@ -37,12 +37,37 @@ function plateProducts(i){
  const matching=[...dairyLabelProducts,...Object.values(db.dairyProfiles??{})].filter(p=>p.selection?.food===key);
  return [...new Map(matching.map(p=>[dairyId(p.selection),p])).values()];
 }
+function plateMeasures(row){
+ const index=plateIndex(row.name);
+ if(index<0)return {index,factors:{g:1},product:null,basis:'g'};
+ const dairy=isDairyChoice(index);
+ const product=dairy?plateProducts(index).find(p=>dairyId(p.selection)===row.product):null;
+ const basis=product?.basis??'g';
+ return {index,factors:householdFactors(dairy?product:profile(index),basis),product,basis};
+}
+function plateQuantity(row,measure){
+ const factor=measure.factors[row.unit??measure.basis],amount=Number(row.amount)*factor;
+ return Number.isFinite(amount)&&amount>0&&amount<=100000?amount:null;
+}
 function plateEntry(row){
- const i=plateIndex(row.name), amount=Number(row.amount);
- if(i<0||!Number.isFinite(amount)||amount<=0||amount>100000)return null;
- if(!isDairyChoice(i))return snapshotFood(i,amount);
- const p=plateProducts(i).find(p=>dairyId(p.selection)===row.product);
- return p?snapshotDairyFood(i,amount,p.selection,p,p.basis??'g'):null;
+ const measure=plateMeasures(row), {index,product,basis}=measure,quantity=plateQuantity(row,measure);
+ if(index<0||quantity===null)return null;
+ if(isDairyChoice(index)&&!product)return null;
+ const entry=product?snapshotDairyFood(index,quantity,product.selection,product,basis):snapshotFood(index,quantity);
+ if(row.unit&&row.unit!==basis)entry.qty=fmt(Number(row.amount))+' '+T(...householdLabels[row.unit])+' · '+entry.qty;
+ return entry;
+}
+function plateUnitOptions(row){
+ const {factors,basis}=plateMeasures(row), selected=row.unit??basis;
+ return (Object.hasOwn(factors,selected)?'':'<option value="'+esc(selected)+'" selected>'+T('מידה לא זמינה למזון הזה','Unit unavailable for this food')+'</option>')
+ +Object.keys(factors).map(key=>'<option value="'+key+'" '+(key===selected?'selected':'')+'>'+T(...householdLabels[key])+'</option>').join('');
+}
+function updatePlateUnits(j){
+ $('plateUnit'+j).innerHTML=plateUnitOptions(plateRows[j]);
+}
+function plateQuantityText(row){
+ const measure=plateMeasures(row),quantity=plateQuantity(row,measure);
+ return quantity!==null&&row.unit&&row.unit!==measure.basis?T('כ־','About ')+fmt(quantity)+' '+T(...householdLabels[measure.basis]):'';
 }
 function plateRowDetails(row,j){
  const i=plateIndex(row.name);
@@ -51,13 +76,11 @@ function plateRowDetails(row,j){
  return '<label>'+T('תווית המוצר','Product label')+'<select onchange="changePlateProduct('+j+',this.value)"><option value="">'+T('בחרי מוצר תואם','Choose the matching product')+'</option>'+plateProducts(i).map(p=>{const key=dairyId(p.selection);return '<option value="'+esc(key)+'" '+(key===row.product?'selected':'')+'>'+esc(p.selection.brand+' · '+p.selection.product+' · '+p.selection.fat+'%')+'</option>';}).join('')+'</select></label>';
 }
 function plateRowMarkup(row,j){
- const i=plateIndex(row.name);
- const product=i>=0&&isDairyChoice(i)?plateProducts(i).find(p=>dairyId(p.selection)===row.product):null;
- const unit=product?.basis==='ml'?T('מ״ל','ml'):T('גרמים','Grams');
  return '<div class="plate-row"><label>'+T('מזון','Food')+'<input list="plateCatalog" value="'+esc(row.name)+'" maxlength="160" onchange="changePlateName('+j+',this.value)"></label>'
-  +'<label><span id="plateUnit'+j+'">'+unit+'</span><input id="plateAmount'+j+'" type="number" min="0.1" max="100000" step="any" inputmode="decimal" value="'+esc(row.amount)+'" oninput="changePlateAmount('+j+',this.value)"></label>'
+  +'<label>'+T('כמות','Amount')+'<input id="plateAmount'+j+'" type="number" min="0.01" max="100000" step="any" inputmode="decimal" value="'+esc(row.amount)+'" oninput="changePlateAmount('+j+',this.value)"></label>'
+  +'<label>'+T('מידה','Unit')+'<select id="plateUnit'+j+'" onchange="changePlateUnit('+j+',this.value)">'+plateUnitOptions(row)+'</select></label>'
   +'<button type="button" class="text-button" onclick="removePlateRow('+j+')">'+T('הסרה','Remove')+'</button>'
-  +'<div id="plateDetails'+j+'" class="plate-product">'+plateRowDetails(row,j)+'</div></div>';
+  +'<small id="plateConverted'+j+'" class="plate-product">'+esc(plateQuantityText(row))+'</small><div id="plateDetails'+j+'" class="plate-product">'+plateRowDetails(row,j)+'</div></div>';
 }
 function platePreviewMarkup(){
  const entries=plateRows.map(plateEntry), valid=entries.filter(Boolean), total=NWCore.totals(valid);
@@ -78,22 +101,31 @@ function refreshPlateRows(){
  refreshPlatePreview();
 }
 function changePlateName(i,value){
- const row=plateRows[i],idx=plateIndex(row.name);
- if(idx>=0&&isDairyChoice(idx)&&plateProducts(idx).find(p=>dairyId(p.selection)===row.product)?.basis==='ml'){row.amount='';$('plateAmount'+i).value='';}
- row.name=value;row.product='';
- $('plateUnit'+i).textContent=T('גרמים','Grams');
+ const row=plateRows[i],before=plateMeasures(row),old=plateIndex(row.name);
+ row.name=value;
+ if(old!==plateIndex(value))row.product='';
+ const after=plateMeasures(row);
+ if(before.basis!==after.basis){row.unit=after.basis;row.amount='';$('plateAmount'+i).value='';}
+ updatePlateUnits(i);
  $('plateDetails'+i).innerHTML=plateRowDetails(row,i);
+ updatePlateQuantity(i);
+}
+function updatePlateQuantity(i){
+ $('plateConverted'+i).textContent=plateQuantityText(plateRows[i]);
  refreshPlatePreview();
 }
-function changePlateAmount(i,value){plateRows[i].amount=value;refreshPlatePreview();}
+function changePlateAmount(i,value){plateRows[i].amount=value;updatePlateQuantity(i);}
+function changePlateUnit(i,value){plateRows[i].unit=value;updatePlateQuantity(i);}
 function changePlateProduct(i,value){
- const row=plateRows[i], idx=plateIndex(row.name);
- if(idx<0||!isDairyChoice(idx))return;
- const options=plateProducts(idx), previous=options.find(p=>dairyId(p.selection)===row.product), current=options.find(p=>dairyId(p.selection)===value);
- if((previous?.basis??'g')!==(current?.basis??'g')){row.amount='';$('plateAmount'+i).value='';}
+ const row=plateRows[i],before=plateMeasures(row);
+ if(before.index<0||!isDairyChoice(before.index))return;
  row.product=value;
- $('plateUnit'+i).textContent=current?.basis==='ml'?T('מ״ל','ml'):T('גרמים','Grams');
- refreshPlatePreview();
+ const after=plateMeasures(row);
+ if(before.basis!==after.basis){
+  row.unit=after.basis;row.amount='';$('plateAmount'+i).value='';
+ }
+ updatePlateUnits(i);
+ updatePlateQuantity(i);
 }
 function addPlateRow(){
  if(plateRows.length>=plateMaxRows)return;
@@ -136,7 +168,7 @@ function platePanel(){
   +'<a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">'+T('פתיחת ChatGPT','Open ChatGPT')+'</a></div><p id="plateCopyStatus" role="status"></p>'
   +'<p>'+T('הדביקי את הבקשה בצ׳אט, צרפי תמונה וכתבי מה את כבר יודעת על המנה. העתיקי את רשימת המרכיבים שתקבלי.','Paste the prompt in ChatGPT, attach a photo and describe what you know about the dish. Copy the ingredient list from the reply.')+'</p>'
   +'<details id="platePromptDetails"><summary>'+T('הבקשה לצ׳אט','Prompt to copy')+'</summary><textarea id="platePromptText" readonly rows="4">'+esc(T(platePrompt,platePromptEn))+'</textarea></details></details></section>'
-  +'<section class="nw-feature"><h3>'+T('מרכיבים וכמויות','Ingredients and amounts')+'</h3><label>'+T('רשימת מרכיבים להדבקה','Ingredient list to paste')+'<textarea id="platePaste" rows="3" maxlength="9000" oninput="plateText=this.value" placeholder="'+T('גזר | 80','Carrot | 80')+'">'+esc(plateText)+'</textarea></label>'
+  +'<section class="nw-feature"><h3>'+T('מרכיבים וכמויות','Ingredients and amounts')+'</h3><label>'+T('רשימת מרכיבים להדבקה','Ingredient list to paste')+'<textarea id="platePaste" rows="3" maxlength="9000" oninput="plateText=this.value" placeholder="'+T('אורז מבושל | חצי כוס','Cooked white rice | 1/2 cup')+'">'+esc(plateText)+'</textarea></label>'
   +'<div class="row"><button onclick="readPlatePaste()">'+T('טעינת הרשימה','Load list')+'</button><button id="plateAdd" onclick="addPlateRow()">'+T('הוספת מרכיב','Add ingredient')+'</button></div><p id="plateStatus" role="status"></p>'
   +'<datalist id="plateCatalog">'+foods.map(f=>'<option value="'+esc(T(f[1],f[2]))+'"></option>').join('')+'</datalist><div id="plateRows">'+plateRows.map(plateRowMarkup).join('')+'</div></section>'
   +'<section class="nw-feature"><h3>'+T('אומדן תזונתי','Nutrition estimate')+'</h3><p>'+T('תאריך רישום: ','Log date: ')+esc(date)+'</p><p class="muted">'+T('בדקי את סוג המזון ואת הכמויות. הוסיפי גם שמן או רוטב לפי מה שהיה בפועל.','Check the foods and amounts. Add any oil or sauce you actually used.')+'</p><div id="platePreview">'+platePreviewMarkup()+'</div>'
