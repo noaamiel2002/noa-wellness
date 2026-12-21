@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs');
-const sources=Object.fromEntries(['safety','core','catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','glute-training','wellness-additions','hair-guide','plate-log','navigation','sw'].map(k=>[k,fs.readFileSync(k+'.js','utf8')]));
+const sources=Object.fromEntries(['safety','core','catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','glute-training','wellness-additions','hair-guide','plate-log','plate-vision','navigation','sw'].map(k=>[k,fs.readFileSync(k+'.js','utf8')]));
 async function applicationTests(sources){
 
 function makeApp(raw){
@@ -9,7 +9,7 @@ function makeApp(raw){
  const document={documentElement:{},getElementById:node,createElement:()=>node('created-'+nodes.size),body:{appendChild(){}}};
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>{if(state.quota)throw Error('QuotaExceededError');storage.set(k,v);}};
  const TestBlob=class{constructor(parts){this.size=parts.reduce((n,x)=>n+String(x).length,0);}};
- const scripts=sources.safety.replace('(globalThis)','(window)')+'\nconst NWSafety=window.NWSafety;\n'+sources.core.replace('(globalThis)','(window)')+'\nconst NWCore=window.NWCore;\n'+['catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','glute-training','wellness-additions','hair-guide','plate-log','navigation'].map(k=>sources[k]).join('\n');
+ const scripts=sources.safety.replace('(globalThis)','(window)')+'\nconst NWSafety=window.NWSafety;\n'+sources.core.replace('(globalThis)','(window)')+'\nconst NWCore=window.NWCore;\n'+['catalog','nutrition-0','nutrition-1','nutrition-2','meals','app','improvements','upgrade','health','photos','dairy-labels','dairy','apple-health','wellness-studio','glute-training','wellness-additions','hair-guide','plate-log','plate-vision','navigation'].map(k=>sources[k]).join('\n');
  const factory=new Function('window','document','localStorage','navigator','alert','confirm','Blob','URL','setTimeout',scripts+'\nreturn {inspect:s=>eval(s),core:NWSafety};');
  const app=factory({},document,localStorage,{},s=>state.alerts.push(s),s=>{state.confirms.push(s);return true;},TestBlob,{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},()=>{});
  return {...app,node,state,storage};
@@ -148,6 +148,17 @@ test('Plate import recognizes both languages, keeps unknown amounts editable and
  a.inspect('removePlateRow(2);savePlate()');
  eq(a.inspect('day().foods.map(f=>f.grams)'),[80,5]);
  a.inspect('savePlate()');eq(a.inspect('day().foods.length'),2);
+});
+test('Plate vision builds editable rows from supported predictions and retains the draft',()=>{
+ const a=makeApp();
+ a.inspect('go(8)');
+ ok(a.node('app').innerHTML.includes('תמונה של הצלחת'));
+ ok(a.inspect('plateVisionFoods.every(([key])=>foodIndex(key)>=0)'));
+ a.inspect("plateRows=[{name:'אבטיח',amount:'40',product:''}]");
+ eq(a.inspect("applyPlateSuggestions([[{label:'a cooked salmon fillet',score:.9}],[{label:'a cooked salmon fillet',score:.75}],[{label:'a non-food object or empty plate',score:.99}],[{label:'hummus dip',score:.15}]])"),1);
+ eq(a.inspect("plateRows[1].amount"),'');
+ eq(a.inspect("plateIndex(plateRows[1].name)"),a.inspect("foodIndex('Baked salmon')"));
+ eq(a.inspect("plateRows[0].amount"),'40');
 });
 test('Plate requires a dairy label and does not silently convert grams to milliliters',()=>{
  const a=makeApp();

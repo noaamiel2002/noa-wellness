@@ -152,3 +152,7 @@ nav svg { width: 19px; height: 19px; }
 .plate-handoff a{display:flex;align-items:center;justify-content:center;min-height:44px;flex:1;border-radius:12px;border:1px solid var(--line);padding:8px}
 
 .plate-product:empty{display:none}
+
+.plate-vision img{display:block;width:min(100%,380px);aspect-ratio:4/3;object-fit:contain;background:#f3edf6;border-radius:14px}
+#plateVisionStatus:empty{display:none}
+.plate-vision input[type=file]{padding:.55em;background:#fffdfa}

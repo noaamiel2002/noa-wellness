@@ -126,18 +126,19 @@ function savePlate(){
  if(!entries.length||entries.some(x=>!x))return;
  if(!confirm(T('להוסיף את הרכיבים ליומן בתאריך ','Add these ingredients to your journal on ')+date+'?'))return;
  try{(day().foods??=[]).push(...entries);save();}catch{return;}
- plateRows=[];plateText='';go(2);
+ plateRows=[];plateText='';resetPlateVision();go(2);
 }
 function platePanel(){
  return '<button onclick="go(0)">'+T('חזרה להיום','Back to Today')+'</button>'
-  +'<section class="hero"><h2>'+T('צלמי ארוחה','Photo meal log')+'</h2><p>'+T('ChatGPT יציע מה יש בצלחת. כאן תבדקי את הרשימה והכמויות ותראי את הערכים לפני השמירה.','ChatGPT suggests what is on your plate. Review the foods, amounts and nutrients here before saving.')+'</p></section>'
-  +'<section class="nw-feature"><h3>'+T('1. צלמי ב־ChatGPT','1. Take a photo in ChatGPT')+'</h3><div class="row plate-handoff"><button type="button" onclick="copyPlatePrompt()">'+T('העתקת בקשה לצ׳אט','Copy prompt')+'</button>'
+  +'<section class="hero"><h2>'+T('צלמי ארוחה','Photo meal log')+'</h2><p>'+T('צלמי את הצלחת וקבלי הצעות למרכיבים. תקני את הרשימה ותראי את הערכים לפני השמירה.','Take a photo to get ingredient suggestions. Edit the list and review the nutrients before saving.')+'</p></section>'
+  +plateVisionPanel()
+  +'<section class="nw-feature"><details><summary>'+T('אפשרויות נוספות לזיהוי','More ways to identify foods')+'</summary><div class="row plate-handoff"><button type="button" onclick="copyPlatePrompt()">'+T('העתקת בקשה לצ׳אט','Copy prompt')+'</button>'
   +'<a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">'+T('פתיחת ChatGPT','Open ChatGPT')+'</a></div><p id="plateCopyStatus" role="status"></p>'
   +'<p>'+T('הדביקי את הבקשה בצ׳אט, צרפי תמונה וכתבי מה את כבר יודעת על המנה. העתיקי את רשימת המרכיבים שתקבלי.','Paste the prompt in ChatGPT, attach a photo and describe what you know about the dish. Copy the ingredient list from the reply.')+'</p>'
-  +'<details id="platePromptDetails"><summary>'+T('הבקשה לצ׳אט','Prompt to copy')+'</summary><textarea id="platePromptText" readonly rows="4">'+esc(T(platePrompt,platePromptEn))+'</textarea></details></section>'
-  +'<section class="nw-feature"><h3>'+T('2. בדקי והשלימי את הארוחה','2. Review and complete the meal')+'</h3><label>'+T('רשימת מרכיבים להדבקה','Ingredient list to paste')+'<textarea id="platePaste" rows="3" maxlength="9000" oninput="plateText=this.value" placeholder="'+T('גזר | 80','Carrot | 80')+'">'+esc(plateText)+'</textarea></label>'
+  +'<details id="platePromptDetails"><summary>'+T('הבקשה לצ׳אט','Prompt to copy')+'</summary><textarea id="platePromptText" readonly rows="4">'+esc(T(platePrompt,platePromptEn))+'</textarea></details></details></section>'
+  +'<section class="nw-feature"><h3>'+T('מרכיבים וכמויות','Ingredients and amounts')+'</h3><label>'+T('רשימת מרכיבים להדבקה','Ingredient list to paste')+'<textarea id="platePaste" rows="3" maxlength="9000" oninput="plateText=this.value" placeholder="'+T('גזר | 80','Carrot | 80')+'">'+esc(plateText)+'</textarea></label>'
   +'<div class="row"><button onclick="readPlatePaste()">'+T('טעינת הרשימה','Load list')+'</button><button id="plateAdd" onclick="addPlateRow()">'+T('הוספת מרכיב','Add ingredient')+'</button></div><p id="plateStatus" role="status"></p>'
   +'<datalist id="plateCatalog">'+foods.map(f=>'<option value="'+esc(T(f[1],f[2]))+'"></option>').join('')+'</datalist><div id="plateRows">'+plateRows.map(plateRowMarkup).join('')+'</div></section>'
-  +'<section class="nw-feature"><h3>'+T('3. אומדן תזונתי','3. Nutrition estimate')+'</h3><p>'+T('תאריך רישום: ','Log date: ')+esc(date)+'</p><p class="muted">'+T('הכמויות שהוצעו הן הערכה. הוסיפי גם שמן או רוטב לפי מה שהיה בפועל.','Suggested portions are estimates. Add any oil or sauce you actually used.')+'</p><div id="platePreview">'+platePreviewMarkup()+'</div>'
+  +'<section class="nw-feature"><h3>'+T('אומדן תזונתי','Nutrition estimate')+'</h3><p>'+T('תאריך רישום: ','Log date: ')+esc(date)+'</p><p class="muted">'+T('בדקי את סוג המזון ואת הכמויות. הוסיפי גם שמן או רוטב לפי מה שהיה בפועל.','Check the foods and amounts. Add any oil or sauce you actually used.')+'</p><div id="platePreview">'+platePreviewMarkup()+'</div>'
   +'<button id="plateSave" class="primary" onclick="savePlate()" '+(!plateRows.length||plateRows.some(row=>!plateEntry(row))?'disabled':'')+'>'+T('הוספת הארוחה ליומן','Add meal to journal')+'</button></section>';
 }
