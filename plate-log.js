@@ -72,7 +72,11 @@ function plateQuantityText(row){
 function plateRowDetails(row,j){
  const i=plateIndex(row.name);
  if(i<0)return row.name?'<p class="muted">'+T('בחרי התאמה מספריית המזונות או הסירי את השורה.','Choose a match from the food library or remove the row.')+'</p>':'';
- if(!isDairyChoice(i))return profile(i)?'':'<p class="muted">'+T('אין ערכים למזון הזה. אפשר לשמור אותו בלי חישוב.','This food can be logged without nutrient values.')+'</p>';
+ if(!isDairyChoice(i)){
+  const p=profile(i);
+  if(!p)return '<p class="muted">'+T('אין ערכים למזון הזה. אפשר לשמור אותו בלי חישוב.','This food can be logged without nutrient values.')+'</p>';
+  return !p.fdcId&&!p.userEntered?'<p class="muted">'+T('לפי תווית: ','Label: ')+link(p.source,p.description)+'</p>':'';
+ }
  return '<label>'+T('תווית המוצר','Product label')+'<select onchange="changePlateProduct('+j+',this.value)"><option value="">'+T('בחרי מוצר תואם','Choose the matching product')+'</option>'+plateProducts(i).map(p=>{const key=dairyId(p.selection);return '<option value="'+esc(key)+'" '+(key===row.product?'selected':'')+'>'+esc(p.selection.brand+' · '+p.selection.product+' · '+p.selection.fat+'%')+'</option>';}).join('')+'</select></label>';
 }
 function plateRowMarkup(row,j){
